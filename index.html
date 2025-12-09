@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>体重·饮食·运动手账本（固定图表 · BMI & 热量差）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: radial-gradient(circle at top, #ffeef7 0, #fff7fb 40%, #f9fcff 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: #4a3b4f;
+    }
+
+    /* 手账本外框：固定高度，内部滚动 */
+    .journal-card {
+      width: min(1120px, 100%);
+      height: 90vh;
+      background: #fffdf8;
+      border-radius: 24px;
+      box-shadow: 0 18px 40px rgba(255, 182, 193, 0.35);
+      border: 2px solid #ffd6e9;
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+      background-image:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 192, 203, 0.12),
+          rgba(255, 192, 203, 0.12) 1px,
+          transparent 1px,
+          transparent 32px
+        );
+    }
+
+    .journal-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 8% 0, rgba(255, 255, 255, 0.8), transparent 60%),
+        radial-gradient(circle at 95% 0, rgba(255, 240, 245, 0.9), transparent 58%);
+      pointer-events: none;
+    }
+
+    .journal-inner {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      overflow-y: auto;
+      padding: 18px 20px 20px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px dashed rgba(255, 182, 193, 0.7);
+    }
+
+    .title-main {
+      font-family: "ZCOOL KuaiLe", "Pacifico", cursive;
+      font-size: 24px;
+      letter-spacing: 0.04em;
+      color: #ff6b9c;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .title-main span.emoji {
+      font-size: 26px;
+    }
+
+    .title-sub {
+      font-size: 13px;
+      color: #9c7a92;
+      margin-top: 4px;
+    }
+
+    .header-right {
+      margin-left: auto;
+      font-size: 12px;
+      text-align: right;
+      color: #c18aa9;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px dashed rgba(255, 182, 193, 0.9);
+      background: rgba(255, 250, 252, 0.9);
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.35fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .journal-inner {
+        padding: 14px 10px 16px;
+      }
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 16px;
+      border: 1px solid rgba(255, 214, 233, 0.9);
+      padding: 12px 13px 14px;
+      backdrop-filter: blur(6px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle at 100% 0, rgba(255, 240, 246, 0.9), transparent 55%);
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .card-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      color: #ff6b9c;
+    }
+
+    .card-title span.icon {
+      font-size: 17px;
+    }
+
+    .section-note {
+      font-size: 11px;
+      color: #b28ca1;
+      margin-bottom: 6px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .stat-item {
+      background: #fffdfb;
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 182, 193, 0.9);
+      padding: 8px 9px;
+      font-size: 12px;
+    }
+
+    .stat-label {
+      color: #a27c8b;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: #ff4f88;
+    }
+
+    .stat-desc {
+      font-size: 11px;
+      color: #b795a4;
+      margin-top: 2px;
+    }
+
+    .field-group {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .field-group {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 12px;
+    }
+
+    label {
+      color: #8a6b80;
+    }
+
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      border-radius: 10px;
+      border: 1px solid #ffd3e4;
+      padding: 6px 8px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      background: #fffdfc;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 40px;
+      max-height: 100px;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: #ff8ab5;
+      box-shadow: 0 0 0 2px rgba(255, 170, 204, 0.35);
+      background: #fff;
+    }
+
+    .helper-text {
+      font-size: 11px;
+      color: #b28ca1;
+    }
+
+    .btn-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border-radius: 999px;
+      border: none;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ff82b2, #ffa3c9);
+      color: #fff;
+      box-shadow: 0 8px 14px rgba(255, 130, 178, 0.45);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 18px rgba(255, 130, 178, 0.55);
+    }
+
+    .btn-ghost {
+      background: #fff7fc;
+      color: #c07b98;
+      border: 1px dashed #ffc5dd;
+    }
+
+    .btn-ghost:hover {
+      background: #ffe9f4;
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .records-card {
+      margin-top: 6px;
+    }
+
+    .records-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .records-header-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #a97a8d;
+    }
+
+    .badge {
+      border-radius: 999px;
+      background: #ffe7f1;
+      padding: 2px 10px;
+      font-size: 11px;
+      color: #c45f89;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #fffdfb;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    thead {
+      background: #ffe9f3;
+    }
+
+    th,
+    td {
+      padding: 6px 8px;
+      text-align: left;
+    }
+
+    th {
+      font-weight: 600;
+      color: #c1648e;
+      border-bottom: 1px solid #ffd5e6;
+      white-space: nowrap;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #fff8fc;
+    }
+
+    tbody tr:hover {
+      background: #fff0f8;
+    }
+
+    td.actions-cell {
+      white-space: nowrap;
+    }
+
+    .tiny-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      background: #ffe5ef;
+      color: #c24e7f;
+      transition: background 0.12s ease, transform 0.12s ease;
+    }
+
+    .tiny-btn:hover {
+      background: #ffcede;
+      transform: translateY(-0.5px);
+    }
+
+    .no-data {
+      text-align: center;
+      color: #b393a5;
+      font-size: 12px;
+      padding: 14px 8px;
+    }
+
+    /* 固定表格高度，内部滚动 */
+    .scroll-box {
+      max-height: 210px;
+      overflow: auto;
+      border-radius: 10px;
+      border: 1px dashed #ffd7e9;
+    }
+
+    /* 图表区域固定高度 */
+    .chart-wrapper {
+      margin-top: 6px;
+      background: #fffdfb;
+      border-radius: 14px;
+      border: 1px dashed #ffd5e7;
+      padding: 8px 10px 12px;
+      max-height: 260px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .chart-title {
+      font-size: 13px;
+      color: #c8608b;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chart-title span.icon {
+      font-size: 15px;
+    }
+
+    .chart-legend {
+      font-size: 11px;
+      color: #af8c9f;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 100%;
+      border-radius: 10px;
+      background: #fffafc;
+      flex: 1;
+    }
+
+    .subsection-title {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ff6b9c;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .subsection-title span.icon {
+      font-size: 14px;
+    }
+
+    footer {
+      margin-top: 10px;
+      font-size: 11px;
+      text-align: right;
+      color: #c093aa;
+    }
+  </style>
+</head>
+<body>
+  <div class="journal-card">
+    <div class="journal-inner">
+      <header>
+        <div>
+          <div class="title-main">
+            <span class="emoji">🍓</span>
+            体重 · 饮食 · 运动手账本
+          </div>
+          <div class="title-sub">数字是旁白，而你是这本手账里唯一的主角 ✿</div>
+        </div>
+        <div class="header-right">
+          <div class="tag-pill">
+            <span>📅</span> 今天也温柔记录一下
+          </div>
+          <div id="todayText"></div>
+        </div>
+      </header>
+
+      <div class="layout">
+        <!-- 左侧：体重目标 + BMI + 今日概览 -->
+        <section class="card">
+          <div class="card-inner">
+            <div class="card-title">
+              <span class="icon">🎀</span>
+              体重目标 · BMI · 今日概览
+            </div>
+            <div class="section-note">
+              先设一个温柔的小目标，再慢慢靠近它，而不是逼自己飞奔 🕊
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat-item">
+                <div class="stat-label">
+                  <span>🎯</span>目标体重
+                </div>
+                <div class="stat-value" id="targetDisplay">– kg</div>
+                <div class="stat-desc">在下方设置你的目标</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">
+                  <span>📍</span>最新体重
+                </div>
+                <div class="stat-value" id="currentWeightDisplay">– kg</div>
+                <div class="stat-desc" id="currentWeightDesc">等待第一条记录</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">
+                  <span>📊</span>BMI 指数
+                </div>
+                <div class="stat-value" id="bmiDisplay">–</div>
+                <div class="stat-desc" id="bmiDesc">填写身高后自动计算，仅作健康参考</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">
+                  <span>💗</span>减重进度
+                </div>
+                <div class="stat-value" id="progressDisplay">–</div>
+                <div class="stat-desc" id="progressDesc">坚持本身就是一种超能力</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">
+                  <span>🔥</span>今日热量差
+                </div>
+                <div class="stat-value" id="energyDisplay">–</div>
+                <div class="stat-desc" id="energyDesc">摄入 & 运动记录好后自动显示</div>
+              </div>
+            </div>
+
+            <div style="margin: 8px 0 10px;">
+              <div class="field-group">
+                <div class="field">
+                  <label for="targetWeight">目标体重 (kg)</label>
+                  <input type="number" id="targetWeight" step="0.1" placeholder="比如：55" />
+                </div>
+                <div class="field">
+                  <label for="startWeight">起始体重 (kg，可选)</label>
+                  <input type="number" id="startWeight" step="0.1" placeholder="第一天的体重" />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field">
+                  <label for="heightCm">身高 (cm)</label>
+                  <input type="number" id="heightCm" step="0.1" placeholder="例如：160" />
+                </div>
+                <div class="field">
+                  <span class="helper-text" style="margin-top:18px;">
+                    身高只需偶尔修改一次，用来计算 BMI，不会上传到任何服务器。
+                  </span>
+                </div>
+              </div>
+
+              <div class="helper-text" id="summaryAdvice">
+                这里会根据你的 BMI 和今日热量差，给出一点点温柔的小建议 ♡
+              </div>
+            </div>
+
+            <hr style="border: none; border-top: 1px dashed #ffd5e6; margin: 8px 0 10px;" />
+
+            <form id="entryForm">
+              <div class="field-group">
+                <div class="field">
+                  <label for="date">日期</label>
+                  <input type="date" id="date" />
+                </div>
+                <div class="field">
+                  <label for="weight">今日体重 (kg)</label>
+                  <input type="number" id="weight" step="0.1" required placeholder="例如：60.5" />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field">
+                  <label for="mood">今日心情</label>
+                  <select id="mood">
+                    <option value="🌸 温柔对自己">🌸 温柔对自己</option>
+                    <option value="🌟 有一点小成就">🌟 有一点小成就</option>
+                    <option value="⛅ 状态一般般">⛅ 状态一般般</option>
+                    <option value="🌧 有点小沮丧">🌧 有点小沮丧</option>
+                    <option value="🍰 今天放纵了一点">🍰 今天放纵了一点</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="note">备注 / 今天的闪光点 ✨</label>
+                  <textarea id="note" placeholder="例如：喝够水、没熬夜、走路30分钟..."></textarea>
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button type="button" class="btn btn-ghost" id="clearFormBtn">清空输入</button>
+                <button type="submit" class="btn btn-primary">
+                  <span>📌</span> 记下一笔体重
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- 右侧：体重记录 + 图表 + 饮食运动 -->
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <!-- 体重记录 + 折线图 -->
+          <section class="card records-card">
+            <div class="card-inner">
+              <div class="records-header">
+                <div class="records-header-left">
+                  <span>📚 体重记录一览</span>
+                  <span class="badge"><span id="recordCount">0</span> 条小小脚印</span>
+                </div>
+                <div class="btn-row" style="margin-top: 0;">
+                  <button type="button" class="btn btn-ghost" id="clearAllBtn">
+                    🧺 清空体重记录
+                  </button>
+                </div>
+              </div>
+
+              <!-- 体重记录表：固定高度滚动 -->
+              <div class="scroll-box">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>日期</th>
+                      <th>体重 (kg)</th>
+                      <th>心情</th>
+                      <th>备注</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recordsBody">
+                    <tr>
+                      <td colspan="5" class="no-data">还没有任何记录，先在左边写下今天的第一笔吧 🍑</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- 图表区域：高度固定 -->
+              <div class="chart-wrapper">
+                <div class="chart-header">
+                  <div class="chart-title">
+                    <span class="icon">📈</span>
+                    体重变化折线图
+                  </div>
+                  <div class="chart-legend">
+                    点越往下，离目标就越近；曲线有起伏才叫「生活」 ♡
+                  </div>
+                </div>
+                <canvas id="weightChart" height="210"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <!-- 饮食 & 运动手账 -->
+          <section class="card">
+            <div class="card-inner">
+              <div class="card-title">
+                <span class="icon">🍑</span>
+                饮食记录 · 小小反思
+              </div>
+              <div class="section-note">
+                不用「完美饮食」，只要慢慢找到适合自己身体节奏的吃法就好。
+              </div>
+
+              <form id="dietForm">
+                <div class="field-group">
+                  <div class="field">
+                    <label for="dietDate">日期</label>
+                    <input type="date" id="dietDate" />
+                  </div>
+                  <div class="field">
+                    <label for="mealType">餐次</label>
+                    <select id="mealType">
+                      <option value="早餐">🍞 早餐</option>
+                      <option value="午餐">🍱 午餐</option>
+                      <option value="晚餐">🍲 晚餐</option>
+                      <option value="加餐 / 零食">🍪 加餐 / 零食</option>
+                      <option value="饮品">🧋 饮品</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <div class="field">
+                    <label for="dietDesc">吃了什么？</label>
+                    <textarea id="dietDesc" placeholder="例如：全麦吐司 + 煎蛋 + 一杯无糖豆浆"></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="dietCalories">预估热量 (kcal，可大约)</label>
+                    <input type="number" id="dietCalories" step="1" placeholder="比如：450" />
+                    <div class="helper-text">不必追求非常精确，只要有个大概感受就很好。</div>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <div class="field">
+                    <label for="dietFeeling">满足感</label>
+                    <select id="dietFeeling">
+                      <option value="刚刚好">🌸 刚刚好</option>
+                      <option value="有点饿">🍵 有点饿</option>
+                      <option value="有点撑">🍰 有点撑</option>
+                      <option value="情绪性进食">🌧 情绪性进食</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="dietReflection">今天的小反思 💭 （可选）</label>
+                    <textarea id="dietReflection" placeholder="例如：下次奶茶可以点半糖 / 今天有认真吃好一餐，很棒。"></textarea>
+                  </div>
+                </div>
+
+                <div class="btn-row">
+                  <button type="button" class="btn btn-ghost" id="clearDietFormBtn">清空饮食输入</button>
+                  <button type="submit" class="btn btn-primary">
+                    <span>🥨</span> 记下一笔饮食
+                  </button>
+                </div>
+              </form>
+
+              <!-- 饮食表：固定高度滚动 -->
+              <div class="scroll-box" style="margin-top:6px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>日期</th>
+                      <th>餐次</th>
+                      <th>内容</th>
+                      <th>热量</th>
+                      <th>感受 / 反思</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dietBody">
+                    <tr>
+                      <td colspan="6" class="no-data">这里会慢慢变成你的「吃饭心情相册」🍱</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <hr style="border:none;border-top:1px dashed #ffd5e6;margin:10px 0 6px;">
+
+              <div class="subsection-title">
+                <span class="icon">🏃‍♀️</span>
+                运动记录 · 卡路里消耗
+              </div>
+              <div class="section-note">
+                不用天天爆汗，只要比昨天多活动一点点，身体就会记得你对它的温柔。
+              </div>
+
+              <form id="exerciseForm">
+                <div class="field-group">
+                  <div class="field">
+                    <label for="exerciseDate">日期</label>
+                    <input type="date" id="exerciseDate" />
+                  </div>
+                  <div class="field">
+                    <label for="exerciseType">运动种类（含其他）</label>
+                    <select id="exerciseType">
+                      <option value="快走">🚶‍♀️ 快走</option>
+                      <option value="慢跑">🏃‍♀️ 慢跑</option>
+                      <option value="中速跑步">🏃 中速跑步</option>
+                      <option value="骑行">🚲 骑行</option>
+                      <option value="游泳">🏊‍♀️ 游泳</option>
+                      <option value="跳绳">🪢 跳绳</option>
+                      <option value="自由舞蹈">💃 自由舞蹈</option>
+                      <option value="爬楼梯">🪜 爬楼梯</option>
+                      <option value="徒步">🥾 徒步</option>
+                      <option value="力量训练">🏋️ 力量训练</option>
+                      <option value="HIIT">⚡ HIIT</option>
+                      <option value="瑜伽">🧘‍♀️ 瑜伽</option>
+                      <option value="普拉提">🤸‍♀️ 普拉提</option>
+                      <option value="拉伸伸展">🧶 拉伸伸展</option>
+                      <option value="呼啦圈">🌀 呼啦圈</option>
+                      <option value="家务劳动">🧹 家务劳动</option>
+                      <option value="打扫房间">🧺 打扫房间</option>
+                      <option value="太极 / 轻缓气功">🌿 太极 / 轻缓气功</option>
+                      <option value="其他">✨ 其他</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <div class="field">
+                    <label for="exerciseMinutes">运动时长（分钟）</label>
+                    <input type="number" id="exerciseMinutes" step="1" placeholder="例如：30" />
+                    <div class="helper-text">至少 5 分钟，就记下来鼓励一下自己。</div>
+                  </div>
+                  <div class="field">
+                    <label>预估消耗卡路里（自动计算）</label>
+                    <div id="exercisePreview" class="helper-text">
+                      会根据你的最新体重粗略估算（仅作参考，不当作医学建议）。
+                    </div>
+                  </div>
+                </div>
+
+                <div class="btn-row">
+                  <button type="button" class="btn btn-ghost" id="clearExerciseFormBtn">清空运动输入</button>
+                  <button type="submit" class="btn btn-primary">
+                    <span>✨</span> 记下一笔运动
+                  </button>
+                </div>
+              </form>
+
+              <div style="font-size:11px;color:#af8c9f;margin-top:4px;">
+                今日预估运动消耗：<span id="todayExerciseTotal">0</span> kcal
+              </div>
+
+              <!-- 运动表：固定高度滚动 -->
+              <div class="scroll-box" style="margin-top:6px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>日期</th>
+                      <th>运动</th>
+                      <th>时长 (min)</th>
+                      <th>预估消耗 (kcal)</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="exerciseBody">
+                    <tr>
+                      <td colspan="5" class="no-data">给身体一点「我有在动起来哦」的小证明 💪</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <footer>
+        这不是「变瘦手册」，而是「好好爱自己手账」：记录体重、饮食、运动，也记录自己认真活着的一天 💌
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "cute_weight_journal_entries_v1";
+    const SETTINGS_KEY = "cute_weight_journal_settings_v1";
+    const DIET_KEY = "cute_weight_journal_diet_v1";
+    const EXERCISE_KEY = "cute_weight_journal_exercise_v1";
+
+    const todayText = document.getElementById("todayText");
+    const targetWeightInput = document.getElementById("targetWeight");
+    const startWeightInput = document.getElementById("startWeight");
+    const heightInput = document.getElementById("heightCm");
+
+    const targetDisplay = document.getElementById("targetDisplay");
+    const currentWeightDisplay = document.getElementById("currentWeightDisplay");
+    const currentWeightDesc = document.getElementById("currentWeightDesc");
+    const bmiDisplay = document.getElementById("bmiDisplay");
+    const bmiDesc = document.getElementById("bmiDesc");
+    const progressDisplay = document.getElementById("progressDisplay");
+    const progressDesc = document.getElementById("progressDesc");
+    const energyDisplay = document.getElementById("energyDisplay");
+    const energyDesc = document.getElementById("energyDesc");
+    const summaryAdvice = document.getElementById("summaryAdvice");
+
+    const entryForm = document.getElementById("entryForm");
+    const clearFormBtn = document.getElementById("clearFormBtn");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+    const recordsBody = document.getElementById("recordsBody");
+    const recordCount = document.getElementById("recordCount");
+    const chartCanvas = document.getElementById("weightChart");
+    const dateInput = document.getElementById("date");
+    const weightInput = document.getElementById("weight");
+    const moodSelect = document.getElementById("mood");
+    const noteInput = document.getElementById("note");
+
+    // 饮食 DOM
+    const dietForm = document.getElementById("dietForm");
+    const dietDateInput = document.getElementById("dietDate");
+    const mealTypeInput = document.getElementById("mealType");
+    const dietDescInput = document.getElementById("dietDesc");
+    const dietCaloriesInput = document.getElementById("dietCalories");
+    const dietFeelingInput = document.getElementById("dietFeeling");
+    const dietReflectionInput = document.getElementById("dietReflection");
+    const clearDietFormBtn = document.getElementById("clearDietFormBtn");
+    const dietBody = document.getElementById("dietBody");
+
+    // 运动 DOM
+    const exerciseForm = document.getElementById("exerciseForm");
+    const exerciseDateInput = document.getElementById("exerciseDate");
+    const exerciseTypeInput = document.getElementById("exerciseType");
+    const exerciseMinutesInput = document.getElementById("exerciseMinutes");
+    const exercisePreview = document.getElementById("exercisePreview");
+    const clearExerciseFormBtn = document.getElementById("clearExerciseFormBtn");
+    const exerciseBody = document.getElementById("exerciseBody");
+    const todayExerciseTotalEl = document.getElementById("todayExerciseTotal");
+
+    let entries = [];
+    let dietEntries = [];
+    let exerciseEntries = [];
+    let settings = {
+      targetWeight: null,
+      startWeight: null,
+      heightCm: null
+    };
+
+    // MET 表（含“其他”）
+    const MET_TABLE = {
+      "快走": 3.5,
+      "慢跑": 7,
+      "中速跑步": 9,
+      "骑行": 6,
+      "游泳": 7,
+      "跳绳": 11,
+      "自由舞蹈": 5,
+      "爬楼梯": 8,
+      "徒步": 6,
+      "力量训练": 6,
+      "HIIT": 10,
+      "瑜伽": 3,
+      "普拉提": 3.5,
+      "拉伸伸展": 2.5,
+      "呼啦圈": 4,
+      "家务劳动": 3,
+      "打扫房间": 3.5,
+      "太极 / 轻缓气功": 3,
+      "其他": 3     // 其他：温和中等活动的估算值
+    };
+
+    function formatDateISO(d) {
+      return d.toISOString().slice(0, 10);
+    }
+
+    function todayISO() {
+      return formatDateISO(new Date());
+    }
+
+    function formatDateForDisplay(dateStr) {
+      if (!dateStr) return "";
+      const d = new Date(dateStr);
+      if (Number.isNaN(d.getTime())) return dateStr;
+      const month = d.getMonth() + 1;
+      const day = d.getDate();
+      const weekdayNames = ["日", "一", "二", "三", "四", "五", "六"];
+      const weekday = weekdayNames[d.getDay()];
+      return `${month}月${day}日 (周${weekday})`;
+    }
+
+    function initTodayText() {
+      const d = new Date();
+      const year = d.getFullYear();
+      const month = d.getMonth() + 1;
+      const day = d.getDate();
+      const weekdayNames = ["日", "一", "二", "三", "四", "五", "六"];
+      const weekday = weekdayNames[d.getDay()];
+      todayText.textContent = `${year} / ${month} / ${day} · 周${weekday}`;
+      const t = todayISO();
+      dateInput.value = t;
+      dietDateInput.value = t;
+      exerciseDateInput.value = t;
+    }
+
+    function loadFromStorage() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) entries = JSON.parse(stored);
+      } catch (e) {
+        entries = [];
+      }
+      try {
+        const storedSettings = localStorage.getItem(SETTINGS_KEY);
+        if (storedSettings) settings = JSON.parse(storedSettings);
+      } catch (e) {
+        settings = { targetWeight: null, startWeight: null, heightCm: null };
+      }
+      try {
+        const storedDiet = localStorage.getItem(DIET_KEY);
+        if (storedDiet) dietEntries = JSON.parse(storedDiet);
+      } catch (e) {
+        dietEntries = [];
+      }
+      try {
+        const storedEx = localStorage.getItem(EXERCISE_KEY);
+        if (storedEx) exerciseEntries = JSON.parse(storedEx);
+      } catch (e) {
+        exerciseEntries = [];
+      }
+
+      if (settings.targetWeight != null) targetWeightInput.value = settings.targetWeight;
+      if (settings.startWeight != null) startWeightInput.value = settings.startWeight;
+      if (settings.heightCm != null) heightInput.value = settings.heightCm;
+    }
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      localStorage.setItem(DIET_KEY, JSON.stringify(dietEntries));
+      localStorage.setItem(EXERCISE_KEY, JSON.stringify(exerciseEntries));
+    }
+
+    function getStartAndCurrentWeight() {
+      if (!entries.length) return { start: null, current: null };
+      const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+      const first = sorted[0];
+      const last = sorted[sorted.length - 1];
+      const start = settings.startWeight != null ? settings.startWeight : first.weight;
+      const current = last.weight;
+      return { start, current };
+    }
+
+    function calcTodayIntake() {
+      const t = todayISO();
+      return dietEntries.reduce((sum, e) => {
+        if (e.date === t && Number.isFinite(e.calories)) return sum + e.calories;
+        return sum;
+      }, 0);
+    }
+
+    function calcTodayBurn() {
+      const t = todayISO();
+      return exerciseEntries.reduce((sum, e) => {
+        if (e.date === t && Number.isFinite(e.kcal)) return sum + e.kcal;
+        return sum;
+      }, 0);
+    }
+
+    function updateCalorieSummary() {
+      const intake = calcTodayIntake();
+      const burn = calcTodayBurn();
+      if (intake === 0 && burn === 0) {
+        energyDisplay.textContent = "–";
+        energyDesc.textContent = "今天还没有记录饮食或运动";
+      } else {
+        const diff = intake - burn;
+        let sign = "";
+        if (diff > 0) sign = "+";
+        if (diff === 0) sign = "±";
+        energyDisplay.textContent = `${sign}${diff} kcal`;
+        energyDesc.textContent = `摄入约 ${intake} · 运动消耗约 ${burn}`;
+      }
+
+      const { current } = getStartAndCurrentWeight();
+      const h = settings.heightCm;
+      let bmi = null;
+      if (current && h && h > 80) {
+        const hm = h / 100;
+        bmi = current / (hm * hm);
+      }
+      const diff2 = intake - burn;
+
+      let advice = "";
+      if (!entries.length) {
+        advice = "先慢慢习惯记录，再考虑体重和热量的事情也不迟。今天只要写下一点点，就已经很棒了。";
+      } else if (!bmi) {
+        if (intake === 0 && burn === 0) {
+          advice = "今天还没有记录饮食和运动，可以挑一餐或一小段活动随手记一下，当作给自己的小小签名。";
+        } else if (diff2 > 600) {
+          advice = "今天热量略有盈余，不过没关系，一天的波动很正常，明天多喝点水、多走几步就好，不需要自责。";
+        } else if (diff2 > 200) {
+          advice = "今天大概是轻盈的小小盈余日，可以在接下来的一两天里多安排一点轻运动来平衡。";
+        } else if (diff2 > -200) {
+          advice = "今天的摄入和运动大致平衡，这种稳定感本身就很珍贵。";
+        } else {
+          advice = "今天是微微的热量赤字日，记得别太饿到难受，照顾好胃和情绪最重要。";
+        }
+      } else {
+        if (bmi < 18.5) {
+          if (diff2 <= 0) {
+            advice = "目前 BMI 偏瘦，而且今天能量略偏负，记得多补充优质碳水和蛋白，不一定要减重，先把身体照顾暖和起来。";
+          } else {
+            advice = "目前 BMI 偏瘦，今天有一点点热量盈余，这是好事，可以多给身体一点养分。";
+          }
+        } else if (bmi < 24) {
+          if (diff2 > 500) {
+            advice = "你的 BMI 在正常范围，今天吃得稍微丰盛一点也没关系，享受美食的同时，找回对身体的信任感。";
+          } else if (diff2 > -200) {
+            advice = "BMI 正常范围，今天的能量也比较平衡，继续保持稳定的节奏，就是对身体最温柔的照顾。";
+          } else {
+            advice = "BMI 正常，但今天有一点热量赤字，别让自己饿太久，可以补一小份你喜欢又安心的食物。";
+          }
+        } else if (bmi < 28) {
+          if (diff2 > 600) {
+            advice = "目前 BMI 略高，今天热量稍有盈余，但生活总有想吃的时刻，只要整体趋势温柔向下，就不必苛责今天。";
+          } else if (diff2 > 0) {
+            advice = "BMI 稍高一些，今天热量有一点盈余，可以在明后天多加一段散步或舒展，让身体慢慢习惯轻一点的状态。";
+          } else if (diff2 > -400) {
+            advice = "今天是温和的热量赤字日，配合你现在的 BMI，这样的节奏刚刚好，记得维持睡眠和水分。";
+          } else {
+            advice = "今天赤字略大，如果感到疲惫或情绪不稳，就适当加一点点食物，减重也需要温柔的底线感。";
+          }
+        } else {
+          if (diff2 > 600) {
+            advice = "目前 BMI 偏高，今天热量略多了一些，但没有所谓“失败的一天”，把这次记录下来，就是在给未来的自己铺路。";
+          } else if (diff2 > 0) {
+            advice = "BMI 偏高，今天有小幅盈余，可以选择用一两次短暂散步、伸展，帮自己稍稍平衡，让身体慢慢适应改变。";
+          } else if (diff2 > -500) {
+            advice = "今天是比较柔和的赤字日，配合现在的 BMI，这样的步伐是安全而温和的，坚持下去会慢慢看到曲线的变化。";
+          } else {
+            advice = "赤字稍重，如果你感到乏力或者情绪波动，优先照顾好状态再考虑减重，必要时也可以咨询专业医生或营养师。";
+          }
+        }
+      }
+
+      summaryAdvice.textContent = advice;
+    }
+
+    function updateSettingsFromInputs() {
+      const t = parseFloat(targetWeightInput.value);
+      settings.targetWeight = Number.isFinite(t) ? t : null;
+
+      const s = parseFloat(startWeightInput.value);
+      settings.startWeight = Number.isFinite(s) ? s : null;
+
+      const h = parseFloat(heightInput.value);
+      settings.heightCm = Number.isFinite(h) ? h : null;
+
+      saveToStorage();
+      updateStats();
+      drawChart();
+      updateCalorieSummary();
+    }
+
+    function updateStats() {
+      if (settings.targetWeight != null) {
+        targetDisplay.textContent = settings.targetWeight.toFixed(1) + " kg";
+      } else {
+        targetDisplay.textContent = "– kg";
+      }
+
+      if (!entries.length) {
+        currentWeightDisplay.textContent = "– kg";
+        currentWeightDesc.textContent = "等待第一条记录";
+        bmiDisplay.textContent = "–";
+        bmiDesc.textContent = "填写身高与体重记录后，会自动计算 BMI。";
+        progressDisplay.textContent = "–";
+        progressDesc.textContent = "从想记录的那一刻开始，你就已经在往前走了。";
+        energyDisplay.textContent = "–";
+        energyDesc.textContent = "今天还没有记录饮食或运动";
+        summaryAdvice.textContent = "这里会根据你的 BMI 和今日热量差，给出一点点温柔的小建议 ♡";
+        return;
+      }
+
+      const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+      const first = sorted[0];
+      const last = sorted[sorted.length - 1];
+
+      const current = last.weight;
+      const start = settings.startWeight != null ? settings.startWeight : first.weight;
+
+      currentWeightDisplay.textContent = current.toFixed(1) + " kg";
+      const diffToStart = current - start;
+      currentWeightDesc.textContent = `与起始相比：${(diffToStart >= 0 ? "+" : "") + diffToStart.toFixed(1)} kg`;
+
+      const h = settings.heightCm;
+      if (h && h > 80) {
+        const hm = h / 100;
+        const bmi = current / (hm * hm);
+        bmiDisplay.textContent = bmi.toFixed(1);
+        let cate = "";
+        if (bmi < 18.5) cate = "偏瘦，注意营养与力量感。";
+        else if (bmi < 24) cate = "正常范围，保持现在的好习惯。";
+        else if (bmi < 28) cate = "略高，可以温柔减脂，别急着求快。";
+        else cate = "偏高，循序渐进地调整饮食与活动节奏。";
+        bmiDesc.textContent = `${cate}（仅作参考，不替代专业诊断）`;
+      } else {
+        bmiDisplay.textContent = "–";
+        bmiDesc.textContent = "填上身高后，可以看到 BMI 指数。";
+      }
+
+      if (settings.targetWeight == null) {
+        progressDisplay.textContent = "目标未设置";
+        progressDesc.textContent = "先在左侧填一个想去的数字，然后慢慢靠近它吧 ♡";
+      } else {
+        const target = settings.targetWeight;
+        const totalNeed = start - target;
+        const already = start - current;
+        const left = current - target;
+
+        if (totalNeed <= 0) {
+          progressDisplay.textContent = "目标 ≤ 起始";
+          progressDesc.textContent = "可以把目标设成比起始稍低一点的数，更容易看到进度感～";
+        } else {
+          const percent = (already / totalNeed) * 100;
+          const safePercent = Math.max(0, Math.min(100, percent));
+          progressDisplay.textContent = safePercent.toFixed(0) + "%";
+
+          if (already <= 0) {
+            progressDesc.textContent = "暂时还没明显变化，但规律生活、好好吃饭，也是在悄悄打基础 🌱";
+          } else if (safePercent < 40) {
+            progressDesc.textContent = `已经比起始轻了 ${already.toFixed(1)} kg，还差约 ${left.toFixed(1)} kg，小小变化也值得庆祝 🍑`;
+          } else if (safePercent < 80) {
+            progressDesc.textContent = `减重过半啦！完成约 ${safePercent.toFixed(0)}%，能坚持到这里真的很厉害 ✨`;
+          } else if (safePercent < 100) {
+            progressDesc.textContent = `离目标只差一点，大概 ${left.toFixed(1)} kg，放慢节奏、好好照顾身体 🌙`;
+          } else {
+            progressDesc.textContent = `已经达到或非常接近目标！接下来是温柔维持期，安心享受生活吧 💐`;
+          }
+        }
+      }
+    }
+
+    function renderWeightTable() {
+      recordCount.textContent = entries.length.toString();
+      recordsBody.innerHTML = "";
+
+      if (!entries.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 5;
+        td.className = "no-data";
+        td.textContent = "还没有任何记录，先在左边写下今天的第一笔吧 🍑";
+        tr.appendChild(td);
+        recordsBody.appendChild(tr);
+        return;
+      }
+
+      const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+
+      sorted.forEach((entry) => {
+        const tr = document.createElement("tr");
+
+        const dateTd = document.createElement("td");
+        dateTd.textContent = formatDateForDisplay(entry.date);
+        tr.appendChild(dateTd);
+
+        const weightTd = document.createElement("td");
+        weightTd.textContent = entry.weight.toFixed(1);
+        tr.appendChild(weightTd);
+
+        const moodTd = document.createElement("td");
+        moodTd.textContent = entry.mood || "";
+        tr.appendChild(moodTd);
+
+        const noteTd = document.createElement("td");
+        noteTd.textContent = entry.note || "";
+        tr.appendChild(noteTd);
+
+        const actionsTd = document.createElement("td");
+        actionsTd.className = "actions-cell";
+        const delBtn = document.createElement("button");
+        delBtn.className = "tiny-btn";
+        delBtn.textContent = "删除";
+        delBtn.addEventListener("click", () => {
+          if (confirm("确定要删除这条体重记录吗？")) {
+            entries = entries.filter((e) => e.id !== entry.id);
+            saveToStorage();
+            renderWeightTable();
+            updateStats();
+            drawChart();
+            updateTodayExerciseTotal();
+            updateCalorieSummary();
+          }
+        });
+        actionsTd.appendChild(delBtn);
+        tr.appendChild(actionsTd);
+
+        recordsBody.appendChild(tr);
+      });
+    }
+
+    function drawChart() {
+      const ctx = chartCanvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+
+      const displayWidth = chartCanvas.clientWidth || 300;
+      const displayHeight = parseInt(chartCanvas.getAttribute("height"), 10) || 210;
+
+      chartCanvas.width = displayWidth * dpr;
+      chartCanvas.height = displayHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.clearRect(0, 0, displayWidth, displayHeight);
+      ctx.fillStyle = "#fffafc";
+      ctx.fillRect(0, 0, displayWidth, displayHeight);
+
+      const paddingLeft = 32;
+      const paddingRight = 12;
+      const paddingTop = 12;
+      const paddingBottom = 24;
+
+      const chartWidth = displayWidth - paddingLeft - paddingRight;
+      const chartHeight = displayHeight - paddingTop - paddingBottom;
+
+      ctx.strokeStyle = "#ffd7e9";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(paddingLeft, paddingTop);
+      ctx.lineTo(paddingLeft, paddingTop + chartHeight);
+      ctx.lineTo(paddingLeft + chartWidth, paddingTop + chartHeight);
+      ctx.stroke();
+
+      if (entries.length === 0) {
+        ctx.fillStyle = "#c69db3";
+        ctx.font = "12px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+        ctx.fillText("暂无数据，先在左边写下第一条记录吧 ♡", paddingLeft + 8, paddingTop + chartHeight / 2);
+        return;
+      }
+
+      const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+      const weights = sorted.map((e) => e.weight);
+      let minWeight = Math.min(...weights);
+      let maxWeight = Math.max(...weights);
+
+      if (minWeight === maxWeight) {
+        minWeight -= 0.5;
+        maxWeight += 0.5;
+      }
+
+      const paddingValue = (maxWeight - minWeight) * 0.2;
+      minWeight -= paddingValue;
+      maxWeight += paddingValue;
+
+      const getX = (index) => {
+        if (sorted.length === 1) {
+          return paddingLeft + chartWidth / 2;
+        }
+        const ratio = index / (sorted.length - 1);
+        return paddingLeft + ratio * chartWidth;
+      };
+
+      const getY = (weight) => {
+        const ratio = (weight - minWeight) / (maxWeight - minWeight);
+        return paddingTop + chartHeight - ratio * chartHeight;
+      };
+
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "rgba(255,182,193,0.5)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const step = (maxWeight - minWeight) / 4;
+      for (let i = 0; i <= 4; i++) {
+        const yValue = minWeight + step * i;
+        const y = getY(yValue);
+        ctx.moveTo(paddingLeft, y);
+        ctx.lineTo(paddingLeft + chartWidth, y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#c07196";
+      ctx.font = "10px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      ctx.textBaseline = "middle";
+      for (let i = 0; i <= 4; i++) {
+        const yValue = minWeight + step * i;
+        const y = getY(yValue);
+        ctx.fillText(yValue.toFixed(1), 4, y);
+      }
+
+      ctx.strokeStyle = "#ff7dac";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      sorted.forEach((entry, index) => {
+        const x = getX(index);
+        const y = getY(entry.weight);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      sorted.forEach((entry, index) => {
+        const x = getX(index);
+        const y = getY(entry.weight);
+        ctx.beginPath();
+        ctx.fillStyle = "#fff";
+        ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#ff7dac";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+
+      const last = sorted[sorted.length - 1];
+      const x = getX(sorted.length - 1);
+      const y = getY(last.weight);
+      ctx.fillStyle = "#c07196";
+      ctx.font = "10px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      const text = `${last.weight.toFixed(1)} kg`;
+      ctx.fillText(text, Math.min(x + 6, paddingLeft + chartWidth - 40), y - 8);
+    }
+
+    // 体重表单
+    entryForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const date = dateInput.value || todayISO();
+      const weight = parseFloat(weightInput.value);
+
+      if (!Number.isFinite(weight)) {
+        alert("请先填好今天的体重噢～");
+        return;
+      }
+
+      const mood = moodSelect.value;
+      const note = noteInput.value.trim();
+
+      const newEntry = {
+        id: Date.now(),
+        date,
+        weight,
+        mood,
+        note
+      };
+
+      entries.push(newEntry);
+      saveToStorage();
+      renderWeightTable();
+      updateStats();
+      drawChart();
+      updateTodayExerciseTotal();
+      updateCalorieSummary();
+
+      noteInput.value = "";
+    });
+
+    clearFormBtn.addEventListener("click", () => {
+      weightInput.value = "";
+      noteInput.value = "";
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      if (!entries.length) {
+        alert("目前还没有体重记录可以清空噢～");
+        return;
+      }
+      if (confirm("确定要清空所有体重记录吗？（不会影响饮食和运动记录）")) {
+        entries = [];
+        saveToStorage();
+        renderWeightTable();
+        updateStats();
+        drawChart();
+        updateTodayExerciseTotal();
+        updateCalorieSummary();
+      }
+    });
+
+    targetWeightInput.addEventListener("change", updateSettingsFromInputs);
+    startWeightInput.addEventListener("change", updateSettingsFromInputs);
+    heightInput.addEventListener("change", updateSettingsFromInputs);
+
+    window.addEventListener("resize", () => {
+      drawChart();
+    });
+
+    // 饮食记录
+    function renderDietTable() {
+      dietBody.innerHTML = "";
+      if (!dietEntries.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 6;
+        td.className = "no-data";
+        td.textContent = "这里会慢慢变成你的「吃饭心情相册」🍱";
+        tr.appendChild(td);
+        dietBody.appendChild(tr);
+        updateCalorieSummary();
+        return;
+      }
+
+      const sorted = [...dietEntries].sort((a, b) => a.date.localeCompare(b.date));
+
+      sorted.forEach((entry) => {
+        const tr = document.createElement("tr");
+
+        const dateTd = document.createElement("td");
+        dateTd.textContent = formatDateForDisplay(entry.date);
+        tr.appendChild(dateTd);
+
+        const mealTd = document.createElement("td");
+        mealTd.textContent = entry.mealType || "";
+        tr.appendChild(mealTd);
+
+        const descTd = document.createElement("td");
+        descTd.textContent = entry.desc || "";
+        tr.appendChild(descTd);
+
+        const calTd = document.createElement("td");
+        calTd.textContent = entry.calories ? entry.calories + " kcal" : "—";
+        tr.appendChild(calTd);
+
+        const feelTd = document.createElement("td");
+        let text = entry.feeling || "";
+        if (entry.reflection) {
+          text += (text ? " / " : "") + entry.reflection;
+        }
+        feelTd.textContent = text;
+        tr.appendChild(feelTd);
+
+        const actTd = document.createElement("td");
+        actTd.className = "actions-cell";
+        const delBtn = document.createElement("button");
+        delBtn.className = "tiny-btn";
+        delBtn.textContent = "删除";
+        delBtn.addEventListener("click", () => {
+          if (confirm("确定要删除这条饮食记录吗？")) {
+            dietEntries = dietEntries.filter((e) => e.id !== entry.id);
+            saveToStorage();
+            renderDietTable();
+          }
+        });
+        actTd.appendChild(delBtn);
+        tr.appendChild(actTd);
+
+        dietBody.appendChild(tr);
+      });
+
+      updateCalorieSummary();
+    }
+
+    dietForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const date = dietDateInput.value || todayISO();
+      const mealType = mealTypeInput.value;
+      const desc = dietDescInput.value.trim();
+      const cal = parseFloat(dietCaloriesInput.value);
+      const feeling = dietFeelingInput.value;
+      const reflection = dietReflectionInput.value.trim();
+
+      if (!desc && !Number.isFinite(cal)) {
+        alert("至少写一点今天吃了什么或者估个热量噢～");
+        return;
+      }
+
+      const entry = {
+        id: Date.now(),
+        date,
+        mealType,
+        desc,
+        calories: Number.isFinite(cal) ? Math.round(cal) : null,
+        feeling,
+        reflection
+      };
+
+      dietEntries.push(entry);
+      saveToStorage();
+      renderDietTable();
+
+      dietDescInput.value = "";
+      dietCaloriesInput.value = "";
+      dietReflectionInput.value = "";
+    });
+
+    clearDietFormBtn.addEventListener("click", () => {
+      dietDescInput.value = "";
+      dietCaloriesInput.value = "";
+      dietReflectionInput.value = "";
+    });
+
+    // 运动相关
+    function estimateCalories(type, minutes) {
+      if (!minutes || minutes <= 0) return 0;
+      const met = MET_TABLE[type] || 3;
+      const { start, current } = getStartAndCurrentWeight();
+      const refWeight = current || start || 60;
+      const hours = minutes / 60;
+      const kcal = met * refWeight * hours;
+      return Math.round(kcal);
+    }
+
+    function updateTodayExerciseTotal() {
+      const t = todayISO();
+      const todayTotal = exerciseEntries
+        .filter((e) => e.date === t)
+        .reduce((sum, e) => sum + (e.kcal || 0), 0);
+      todayExerciseTotalEl.textContent = todayTotal;
+    }
+
+    function renderExerciseTable() {
+      exerciseBody.innerHTML = "";
+      if (!exerciseEntries.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 5;
+        td.className = "no-data";
+        td.textContent = "给身体一点「我有在动起来哦」的小证明 💪";
+        tr.appendChild(td);
+        exerciseBody.appendChild(tr);
+        updateTodayExerciseTotal();
+        updateCalorieSummary();
+        return;
+      }
+
+      const sorted = [...exerciseEntries].sort((a, b) => a.date.localeCompare(b.date));
+
+      sorted.forEach((entry) => {
+        const tr = document.createElement("tr");
+
+        const dateTd = document.createElement("td");
+        dateTd.textContent = formatDateForDisplay(entry.date);
+        tr.appendChild(dateTd);
+
+        const typeTd = document.createElement("td");
+        typeTd.textContent = entry.type || "";
+        tr.appendChild(typeTd);
+
+        const minTd = document.createElement("td");
+        minTd.textContent = entry.minutes;
+        tr.appendChild(minTd);
+
+        const kcalTd = document.createElement("td");
+        kcalTd.textContent = entry.kcal ? entry.kcal + " kcal" : "—";
+        tr.appendChild(kcalTd);
+
+        const actTd = document.createElement("td");
+        actTd.className = "actions-cell";
+        const delBtn = document.createElement("button");
+        delBtn.className = "tiny-btn";
+        delBtn.textContent = "删除";
+        delBtn.addEventListener("click", () => {
+          if (confirm("确定要删除这条运动记录吗？")) {
+            exerciseEntries = exerciseEntries.filter((e) => e.id !== entry.id);
+            saveToStorage();
+            renderExerciseTable();
+          }
+        });
+        actTd.appendChild(delBtn);
+        tr.appendChild(actTd);
+
+        exerciseBody.appendChild(tr);
+      });
+
+      updateTodayExerciseTotal();
+      updateCalorieSummary();
+    }
+
+    exerciseForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const date = exerciseDateInput.value || todayISO();
+      const type = exerciseTypeInput.value;
+      const minutes = parseFloat(exerciseMinutesInput.value);
+
+      if (!Number.isFinite(minutes) || minutes <= 0) {
+        alert("写一下今天动了多久吧，至少几分钟也值得记录～");
+        return;
+      }
+
+      const kcal = estimateCalories(type, minutes);
+
+      const entry = {
+        id: Date.now(),
+        date,
+        type,
+        minutes: Math.round(minutes),
+        kcal
+      };
+
+      exerciseEntries.push(entry);
+      saveToStorage();
+      renderExerciseTable();
+      exerciseMinutesInput.value = "";
+    });
+
+    clearExerciseFormBtn.addEventListener("click", () => {
+      exerciseMinutesInput.value = "";
+    });
+
+    exerciseMinutesInput.addEventListener("input", () => {
+      const minutes = parseFloat(exerciseMinutesInput.value);
+      if (!Number.isFinite(minutes) || minutes <= 0) {
+        exercisePreview.textContent = "会根据你的最新体重粗略估算（仅作参考，不当作医学建议）。";
+        return;
+      }
+      const kcal = estimateCalories(exerciseTypeInput.value, minutes);
+      exercisePreview.textContent = `大约会消耗 ${kcal} kcal（仅供参考，不当作医学建议）。`;
+    });
+
+    exerciseTypeInput.addEventListener("change", () => {
+      const minutes = parseFloat(exerciseMinutesInput.value);
+      if (!Number.isFinite(minutes) || minutes <= 0) return;
+      const kcal = estimateCalories(exerciseTypeInput.value, minutes);
+      exercisePreview.textContent = `大约会消耗 ${kcal} kcal（仅供参考，不当作医学建议）。`;
+    });
+
+    // 初始化
+    initTodayText();
+    loadFromStorage();
+    renderWeightTable();
+    renderDietTable();
+    renderExerciseTable();
+    updateStats();
+    drawChart();
+    updateCalorieSummary();
+  </script>
+</body>
+</html>
